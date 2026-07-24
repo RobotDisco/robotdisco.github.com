@@ -83,7 +83,7 @@ grep -q "About" public/about.html
 ```
 Expected: build exits 0 with no `Error` in its output; both `grep`s exit 0.
 
-- [ ] **Commit:** `git add publish.el && git commit -m "Add publish.el with pages component"`
+- [x] **Commit:** `git add publish.el && git commit -m "Add publish.el with pages component"`
 
 ---
 
