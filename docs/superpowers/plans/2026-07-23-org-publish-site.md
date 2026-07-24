@@ -1,21 +1,18 @@
-# Org-publish Personal Site Implementation Plan
+# Org-publish Personal Site Implementation Plan (Teaching Edition)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Execution mode:** Guided/inline — Gaelan writes the code, Claude explains concepts and reviews. No implementation code is pre-written here; each task states the requirement and the verification check the code must satisfy. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a local-only, working org-publish site (static pages + blog posts + RSS feed) that builds into `public/` and previews with a local static server.
 
-**Architecture:** A single Elisp build script (`publish.el`) defines an `org-publish-project-alist` with four components — `pages`, `assets`, `posts`, `rss` — combined under one `"website"` master project. Each component owns one content type and one output shape; nothing is shared across components except a couple of small helper functions.
+**Architecture:** A single Elisp build script (`publish.el`) defines an `org-publish-project-alist` with four components — `pages`, `assets`, `posts`, `rss` — combined under one `"website"` master project. Each component owns one content type and one output shape.
 
-**Tech Stack:** GNU Emacs (batch mode), `org` / `ox-publish` (built in), `ox-rss` (fetched from MELPA at build time), no other dependencies.
+**Tech Stack:** GNU Emacs (batch mode), `org` / `ox-publish` (built in), `ox-rss` (fetched from MELPA at build time — confirmed available and reachable from this machine), no other dependencies.
 
 ## Global Constraints
 
-- Directory layout is fixed by the approved design: `pages/`, `posts/`, `assets/styles/`, `assets/images/`, `public/`, `publish.el`. See `docs/superpowers/specs/2026-07-23-org-publish-site-design.md`.
-- `public/` is build output — gitignored, never committed.
-- No GitHub Actions / CI in this plan — build and preview are local-only. (Deferred per spec; do not add a workflow file.)
-- No repo rename — the `.github.com` → `.github.io` rename is handled by the user separately. Do not touch repo settings or remotes.
-- No tags, categories, search, pagination, or comments — explicitly out of scope per spec.
-- Any generated file that `org-publish`'s `:auto-sitemap` writes into a source directory (e.g. `posts/index.org`, `posts/rss.org`) must be gitignored — it's build output that happens to land inside a source tree, not source content.
+- Directory layout: `pages/`, `posts/`, `assets/styles/`, `assets/images/`, `public/`, `publish.el`. See `docs/superpowers/specs/2026-07-23-org-publish-site-design.md`.
+- `public/` is build output — gitignored, never committed. Same for `.packages/` (Task 5) and any file `:auto-sitemap` generates into a source directory (`posts/index.org`, `posts/rss.org`).
+- No GitHub Actions / CI, no repo rename, no tags/categories/search/pagination/comments — all explicitly deferred per spec.
 - Build entrypoint is always: `emacs --batch -l publish.el -f org-publish-all`, run from the repo root.
 
 ---
@@ -38,605 +35,170 @@ public/                   build output (gitignored)
 
 ### Task 1: Scaffold source content and .gitignore
 
-**Files:**
-- Create: `pages/index.org`
-- Create: `pages/about.org`
-- Create: `assets/styles/style.css`
-- Create: `assets/images/.gitkeep`
-- Create: `.gitignore`
+**Files:** `pages/index.org`, `pages/about.org`, `assets/styles/style.css`, `assets/images/.gitkeep`, `.gitignore`
 
-**Interfaces:**
-- Consumes: nothing (first task).
-- Produces: the org source files and stylesheet that Tasks 2–4 will point `org-publish-project-alist` at. Task 2 depends on `pages/index.org` and `pages/about.org` existing with the exact `#+TITLE:` values below. Task 3 depends on `assets/styles/style.css` existing at that exact path.
+This task is mostly plumbing plus two pages of your own copy — write the actual words yourself, they're your homepage.
 
-- [ ] **Step 1: Create the home page**
+- [ ] **Write `pages/index.org`.** Requirement: an org file whose `#+TITLE:` keyword is exactly `Home`, plus at least one line of body text — whatever you want your homepage to say.
+- [ ] **Write `pages/about.org`.** Requirement: `#+TITLE:` exactly `About`, plus a line or two about you.
+- [ ] **Write `assets/styles/style.css`.** Requirement: must set the CSS `color-scheme` property somewhere (so the site respects light/dark mode) — beyond that, style it however you like. Keep it small; this isn't the interesting part of the project.
+- [ ] **Create the images placeholder:** `mkdir -p assets/images && touch assets/images/.gitkeep` (run directly — nothing to design here).
+- [ ] **Write `.gitignore`** with exactly these four lines: `public/`, `.packages/`, `posts/index.org`, `posts/rss.org`. (The last two don't exist yet — they're generated by Task 4 and Task 5. Add them now so you don't forget later.)
 
-`pages/index.org`:
-```org
-#+TITLE: Home
-#+OPTIONS: toc:nil num:nil
-
-Welcome to my corner of the web.
-```
-
-- [ ] **Step 2: Create the about page**
-
-`pages/about.org`:
-```org
-#+TITLE: About
-#+OPTIONS: toc:nil num:nil
-
-A bit about me.
-```
-
-- [ ] **Step 3: Create the stylesheet**
-
-`assets/styles/style.css`:
-```css
-:root {
-  color-scheme: light dark;
-}
-
-body {
-  max-width: 40rem;
-  margin: 2rem auto;
-  padding: 0 1rem;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-}
-
-nav ul {
-  display: flex;
-  gap: 1rem;
-  list-style: none;
-  padding: 0;
-}
-
-a {
-  color: #0969da;
-}
-```
-
-- [ ] **Step 4: Create the (empty for now) images directory**
-
-```bash
-mkdir -p assets/images
-touch assets/images/.gitkeep
-```
-
-- [ ] **Step 5: Create .gitignore**
-
-`.gitignore`:
-```
-public/
-.packages/
-posts/index.org
-posts/rss.org
-```
-
-- [ ] **Step 6: Verify the files exist with the expected content**
-
-Run:
+**Verify:**
 ```bash
 grep -q "^#+TITLE: Home$" pages/index.org
 grep -q "^#+TITLE: About$" pages/about.org
-test -f assets/styles/style.css
+grep -q "color-scheme" assets/styles/style.css
 test -f assets/images/.gitkeep
-grep -q "^public/$" .gitignore
+grep -qx "public/" .gitignore
 ```
-Expected: every command exits 0 (no output, no error).
+Expected: every command exits 0.
 
-- [ ] **Step 7: Commit**
-
-```bash
-git add pages assets .gitignore
-git commit -m "Scaffold pages, assets, and gitignore for org-publish site"
-```
+- [ ] **Commit:** `git add pages assets .gitignore && git commit -m "Scaffold pages, assets, and gitignore for org-publish site"`
 
 ---
 
 ### Task 2: `publish.el` — pages component and build entrypoint
 
-**Files:**
-- Create: `publish.el`
+**Files:** create `publish.el`
 
-**Interfaces:**
-- Consumes: `pages/index.org`, `pages/about.org` from Task 1.
-- Produces: `org-publish-project-alist` with a `"pages"` component and a `"website"` master project with `:components '("pages")`. Task 3 will append `"assets"` to this components list; Task 4 will append `"posts"`; Task 5 will append `"rss"`. Later tasks edit this same list — the entry must be named `"website"` and the variable must be named `org-publish-project-alist` for those edits to apply.
+**Concept:** `org-publish-project-alist` is a list of named plists (Elisp's "property list" — alternating keyword/value pairs, e.g. `:base-directory "pages/"`). Each entry describes one "project": where its source files live, where output goes, and which function converts one file. A project named `"website"` with a `:components` key doesn't publish anything itself — it just bundles other named projects so one call (`org-publish-all`) builds everything.
 
-- [ ] **Step 1: Write the build script with just the pages component**
+Before writing code, look up (`C-h f` in Emacs, or the org manual's Publishing chapter) what these do — you'll need them for this task's `"pages"` entry: `:base-directory`, `:base-extension`, `:publishing-directory`, `:recursive`, `:publishing-function`. For `:publishing-function`, the built-in function that converts one `.org` file to one `.html` file is `org-html-publish-to-html`.
 
-`publish.el`:
-```elisp
-;;; publish.el --- org-publish build script for robotdisco.github.com
+**Requirement for `publish.el`:**
+1. Near the top, before requiring anything: set `default-directory` to this file's own directory (look up `load-file-name` and `file-name-directory` — this makes relative paths in the alist resolve correctly no matter where `emacs --batch` is invoked from).
+2. `(require 'org)` and `(require 'ox-publish)`.
+3. Define `org-publish-project-alist` with one entry named `"pages"`: builds every `.org` file directly inside `pages/` (not recursive) into `public/`, via `org-html-publish-to-html`.
+4. Add a second entry named `"website"` whose only key is `:components`, listing `"pages"`.
 
-;; Resolve all relative paths against this file's directory, so the
-;; build works the same regardless of the caller's working directory.
-(setq default-directory (file-name-directory (or load-file-name buffer-file-name)))
+(Keep the project/component names exactly `"pages"` and `"website"` — later tasks extend this same list and need those names to match.)
 
-(require 'org)
-(require 'ox-publish)
-
-(setq org-publish-project-alist
-      '(("pages"
-         :base-directory "pages/"
-         :base-extension "org"
-         :publishing-directory "public/"
-         :recursive nil
-         :publishing-function org-html-publish-to-html
-         :with-toc nil
-         :section-numbers nil)
-
-        ("website" :components ("pages"))))
-```
-
-- [ ] **Step 2: Run the build and verify it currently only has the pages component**
-
-Run:
+**Verify:**
 ```bash
 cd /home/gaelan/code/robotdisco.github.com
 rm -rf public
 emacs --batch -l publish.el -f org-publish-all
-```
-Expected: exits 0, no `Error` in output, and `public/` now exists.
-
-- [ ] **Step 3: Verify the generated HTML**
-
-Run:
-```bash
 grep -q "Home" public/index.html
 grep -q "About" public/about.html
 ```
-Expected: both commands exit 0.
+Expected: build exits 0 with no `Error` in its output; both `grep`s exit 0.
 
-- [ ] **Step 4: Commit**
-
-```bash
-git add publish.el
-git commit -m "Add publish.el with pages component"
-```
+- [ ] **Commit:** `git add publish.el && git commit -m "Add publish.el with pages component"`
 
 ---
 
 ### Task 3: `publish.el` — assets component
 
-**Files:**
-- Modify: `publish.el`
+**Files:** modify `publish.el`
 
-**Interfaces:**
-- Consumes: `assets/styles/style.css`, `assets/images/` from Task 1; the `org-publish-project-alist` list from Task 2.
-- Produces: an `"assets"` component that copies `assets/styles/` and `assets/images/` verbatim into `public/`, preserving the `styles/` and `images/` subdirectory names. Adds `"assets"` to `"website"`'s `:components`.
+**Concept:** CSS/images shouldn't be run through the org→HTML exporter — they need to be copied byte-for-byte. Org-publish's built-in `org-publish-attachment` function does exactly that: given a matching file, it copies it unchanged into the publishing directory.
 
-- [ ] **Step 1: Add the assets component**
+**Requirement:** Add an `"assets"` entry to `org-publish-project-alist`: source directory `assets/`, **recursive this time** (so it descends into `styles/` and `images/`), matching CSS/PNG/JPG/GIF/SVG/ICO/WebP extensions (you'll need a regex alternation for `:base-extension` — look at how `:base-extension` is used for `"pages"` first), output directory `public/`, publishing function `org-publish-attachment`. Add `"assets"` to `"website"`'s `:components` list.
 
-In `publish.el`, replace the `org-publish-project-alist` block with:
-```elisp
-(setq org-publish-project-alist
-      '(("pages"
-         :base-directory "pages/"
-         :base-extension "org"
-         :publishing-directory "public/"
-         :recursive nil
-         :publishing-function org-html-publish-to-html
-         :with-toc nil
-         :section-numbers nil)
-
-        ("assets"
-         :base-directory "assets/"
-         :base-extension "css\\|png\\|jpg\\|jpeg\\|gif\\|svg\\|ico\\|webp"
-         :publishing-directory "public/"
-         :recursive t
-         :publishing-function org-publish-attachment)
-
-        ("website" :components ("pages" "assets"))))
-```
-
-- [ ] **Step 2: Rebuild and verify the stylesheet was copied**
-
-Run:
+**Verify:**
 ```bash
 rm -rf public
 emacs --batch -l publish.el -f org-publish-all
 diff assets/styles/style.css public/styles/style.css
-```
-Expected: `diff` produces no output (files identical) and exits 0.
-
-- [ ] **Step 3: Verify the images directory was created under public/**
-
-Run:
-```bash
 test -d public/images
 ```
-Expected: exits 0.
+Expected: `diff` prints nothing (files identical); both commands exit 0. If `public/styles/` doesn't appear, check whether `:recursive` is set and whether your extension regex actually matches `css`.
 
-- [ ] **Step 4: Commit**
-
-```bash
-git add publish.el
-git commit -m "Add assets component to publish.el"
-```
+- [ ] **Commit:** `git add publish.el && git commit -m "Add assets component to publish.el"`
 
 ---
 
 ### Task 4: `publish.el` — posts component with a newest-first blog index
 
-**Files:**
-- Create: `posts/2026-01-01-first-post.org`
-- Create: `posts/2026-07-23-second-post.org`
-- Modify: `publish.el`
+**Files:** create `posts/2026-01-01-first-post.org`, `posts/2026-07-23-second-post.org`; modify `publish.el`
 
-**Interfaces:**
-- Consumes: the `org-publish-project-alist` list from Task 3.
-- Produces: a `"posts"` component publishing `posts/*.org` to `public/posts/`, with `org-publish`'s `:auto-sitemap` mechanism generating `posts/index.org` (source-tree side effect, gitignored) → `public/posts/index.html` (a blog index sorted newest-first). Defines helper functions `rd/sitemap-format-entry` and `rd/sitemap-function`, which Task 5's RSS component does **not** reuse (RSS defines its own equivalents) — but both follow the same "return nil to omit an entry" convention, so Task 5's reviewer can recognize the pattern.
+**Write the two sample posts yourself first.** Each needs `#+TITLE:` and `#+DATE:` (org timestamp syntax, e.g. `<2026-01-01 Thu>` — the weekday name must match the actual date or Emacs will complain) plus a line of body text. Give the first one an earlier date, the second a later one.
 
-- [ ] **Step 1: Create two sample posts with distinct dates**
+**Concept — this is the meaty part of the project.** Org-publish can auto-generate an index/listing page for a project via `:auto-sitemap t`. By default it writes an alphabetically-sorted `sitemap.org` **into your source directory** (a real gotcha — that's why `posts/index.org` is already in `.gitignore` from Task 1). You control it with:
+- `:sitemap-filename` — what to name the generated org file (use `"index.org"` so it becomes `posts/index.html`).
+- `:sitemap-sort-files` — set to `anti-chronologically` for newest-first (look this symbol up — it's one of a small fixed set org-publish recognizes).
+- `:sitemap-format-entry` — a function `(entry style project)` you write, called once per file, returning the string to use for that file's line in the listing, or **nil to omit the file entirely**. Use `org-publish-find-title` and `org-publish-find-date` (both take `(entry project)`) to pull each post's title/date, and `format-time-string` to render the date.
+- `:sitemap-function` — a function `(title list)` you write, returning the whole generated org document as a string (`"#+TITLE: " title` plus a rendered list). `list` is a nested Lisp list structure — the two Org built-ins that render it to text are `org-list-to-org` and `org-list-to-subtree`.
 
-`posts/2026-01-01-first-post.org`:
-```org
-#+TITLE: First Post
-#+DATE: <2026-01-01 Thu>
-#+OPTIONS: toc:nil num:nil
+**The self-reference trap:** once a build runs, `posts/index.org` exists on disk. The *next* build's file scan will see it sitting in `posts/` alongside your real posts — if your `:sitemap-format-entry` doesn't recognize and skip it (return nil for it), your blog index will list itself as a post. Handle this in the function you write for `:sitemap-format-entry`.
 
-This is the first post.
-```
+**Requirement:** add a `"posts"` entry to `org-publish-project-alist`: source `posts/`, not recursive, output `public/posts/`, `org-html-publish-to-html`, plus the four sitemap keys above wired to functions you write above the `(setq org-publish-project-alist ...)` form. Add `"posts"` to `"website"`'s `:components`.
 
-`posts/2026-07-23-second-post.org`:
-```org
-#+TITLE: Second Post
-#+DATE: <2026-07-23 Thu>
-#+OPTIONS: toc:nil num:nil
-
-This is the second, more recent post.
-```
-
-- [ ] **Step 2: Add the posts component with a custom sitemap**
-
-In `publish.el`, add these two functions above the `(setq org-publish-project-alist ...)` form:
-```elisp
-(defun rd/sitemap-format-entry (entry style project)
-  "Format ENTRY as a dated, linked list item, or nil to omit it.
-Omits ENTRY when it is the generated sitemap/rss file itself, so a
-rebuild never lists the index (or feed) as one of its own posts."
-  (cond
-   ((not (stringp entry)) entry)
-   ((member (file-name-nondirectory entry) '("index.org" "rss.org")) nil)
-   (t (format "%s [[file:%s][%s]]"
-              (format-time-string "%Y-%m-%d" (org-publish-find-date entry project))
-              entry
-              (org-publish-find-title entry project)))))
-
-(defun rd/sitemap-function (title list)
-  "Render the posts sitemap LIST as an org document titled TITLE.
-Drops entries that `rd/sitemap-format-entry' omitted (nil)."
-  (concat "#+TITLE: " title "\n\n"
-          (org-list-to-org
-           (org-remove-if (lambda (elem) (and (listp elem) (null (car elem))))
-                           list))))
-```
-
-Then update `org-publish-project-alist` to:
-```elisp
-(setq org-publish-project-alist
-      '(("pages"
-         :base-directory "pages/"
-         :base-extension "org"
-         :publishing-directory "public/"
-         :recursive nil
-         :publishing-function org-html-publish-to-html
-         :with-toc nil
-         :section-numbers nil)
-
-        ("assets"
-         :base-directory "assets/"
-         :base-extension "css\\|png\\|jpg\\|jpeg\\|gif\\|svg\\|ico\\|webp"
-         :publishing-directory "public/"
-         :recursive t
-         :publishing-function org-publish-attachment)
-
-        ("posts"
-         :base-directory "posts/"
-         :base-extension "org"
-         :exclude "rss\\.org\\'"
-         :publishing-directory "public/posts/"
-         :recursive nil
-         :publishing-function org-html-publish-to-html
-         :with-toc nil
-         :section-numbers nil
-         :auto-sitemap t
-         :sitemap-filename "index.org"
-         :sitemap-title "Posts"
-         :sitemap-style list
-         :sitemap-sort-files anti-chronologically
-         :sitemap-format-entry rd/sitemap-format-entry
-         :sitemap-function rd/sitemap-function)
-
-        ("website" :components ("pages" "assets" "posts"))))
-```
-
-- [ ] **Step 3: Rebuild**
-
-Run:
+**Verify:**
 ```bash
 rm -rf public
 emacs --batch -l publish.el -f org-publish-all
-```
-Expected: exits 0, no `Error` in output.
-
-- [ ] **Step 4: Verify both posts were published**
-
-Run:
-```bash
-grep -q "This is the first post" public/posts/first-post.html
-grep -q "This is the second" public/posts/second-post.html
-```
-Expected: both exit 0.
-
-- [ ] **Step 5: Verify the blog index lists the newer post first**
-
-Run:
-```bash
+grep -q "This is the first post" public/posts/first-post.html   # adjust wording to whatever you wrote
+grep -q "This is the second" public/posts/second-post.html       # adjust wording to whatever you wrote
 first_line=$(grep -n "Second Post" public/posts/index.html | head -1 | cut -d: -f1)
 second_line=$(grep -n "First Post" public/posts/index.html | head -1 | cut -d: -f1)
 test -n "$first_line" -a -n "$second_line" -a "$first_line" -lt "$second_line"
-```
-Expected: exits 0 (Second Post appears before First Post in the HTML).
-
-- [ ] **Step 6: Verify the generated sitemap source file is gitignored, not tracked**
-
-Run:
-```bash
 git check-ignore posts/index.org
 ```
-Expected: prints `posts/index.org` and exits 0 (confirms `.gitignore` from Task 1 already covers it).
+Expected: build exits 0; every check exits 0; the last command prints `posts/index.org` (confirming it's ignored, not about to get committed by accident).
 
-- [ ] **Step 7: Commit**
-
-```bash
-git add publish.el posts
-git commit -m "Add posts component with newest-first blog index"
-```
+- [ ] **Commit:** `git add publish.el posts && git commit -m "Add posts component with newest-first blog index"`
 
 ---
 
 ### Task 5: `publish.el` — RSS feed via ox-rss
 
-**Files:**
-- Modify: `publish.el`
+**Files:** modify `publish.el`
 
-**Interfaces:**
-- Consumes: the `org-publish-project-alist` list and sample posts from Task 4.
-- Produces: an `"rss"` component publishing `public/rss.xml`, bootstrapping `ox-rss` from MELPA into a repo-local `.packages/` directory (gitignored) at build time — no manual package install step required for a fresh checkout. Adds `"rss"` to `"website"`'s `:components`.
+**Concept:** `ox-rss` is a contrib package, not built into vanilla Emacs — confirmed missing from this install, but confirmed available on MELPA and this machine can reach melpa.org. Rather than installing it globally (which wouldn't be reproducible for anyone else who clones this repo, including a future CI runner), bootstrap it *inside* `publish.el` itself: point `package-user-dir` at a repo-local `.packages/` directory (already gitignored from Task 1), initialize `package.el`, and `package-install` it if not already present. Look at how `package-initialize`, `package-refresh-contents`, `package-installed-p`, and `package-install` fit together — this exact pattern (self-contained, repo-local package bootstrap) is common in real org-publish repos for pulling in `htmlize`.
 
-- [ ] **Step 1: Add the MELPA/ox-rss bootstrap to the top of publish.el**
+RSS generation reuses the same `:auto-sitemap` mechanism as Task 4, but the "list" it builds is a feed, not a webpage:
+- The rss project's `:base-directory` is `posts/` again (same posts, different output).
+- `:sitemap-filename` this time is `"rss.org"` (also already gitignored).
+- Its `:publishing-function` can't be plain `org-html-publish-to-html` — `ox-rss` provides `org-rss-publish-to-rss`, which expects to run on exactly one org file (the generated sitemap) formatted as a flat list of headline entries, each with `RSS_PERMALINK` and `PUBDATE` properties (`org-set-property` sets these on the headline at point). Since this component's file scan also sees your real posts (not just `rss.org`), write a small wrapper function around `org-rss-publish-to-rss` that only actually calls it when the filename being published is `rss.org` — otherwise do nothing.
+- Its `:sitemap-format-entry` function is different from Task 4's: instead of returning a link-and-date string, it needs to return an org headline (`"* " title "\n"`) with `RSS_PERMALINK` (a relative link like `posts/first-post.html`) and `PUBDATE` properties set on it, built with a temp buffer in `org-mode`. Same self-reference rule applies — skip both `index.org` and `rss.org` themselves.
+- Its `:sitemap-function` is `org-list-to-subtree` instead of `org-list-to-org` (a subtree, not a flat list — because each feed item needs to be its own headline with properties).
 
-Insert this block in `publish.el`, immediately after the `default-directory` line and before `(require 'org)`:
-```elisp
-(require 'package)
-(setq package-user-dir (expand-file-name ".packages" default-directory))
-(setq package-archives '(("melpa" . "https://melpa.org/packages/")))
-(package-initialize)
-(unless package-archive-contents
-  (package-refresh-contents))
-(dolist (pkg '(ox-rss))
-  (unless (package-installed-p pkg)
-    (package-install pkg)))
-```
+Exclude the leftover `rss.org` from the **posts** component too (`:exclude "rss\\.org\\'"` on `"posts"`) — otherwise once `rss.org` exists on disk, `"posts"` will try to HTML-export it and list it in the blog index like a real post.
 
-- [ ] **Step 2: Add `(require 'ox-rss)` alongside the other requires**
+**Requirement:** add the MELPA/`ox-rss` bootstrap near the top of `publish.el` (before requiring `ox-rss`), add `(require 'ox-rss)`, write the wrapper + two sitemap functions described above, add an `"rss"` entry to `org-publish-project-alist`, add `:exclude` to `"posts"`, and add `"rss"` to `"website"`'s `:components`.
 
-`publish.el` should now have, near the top:
-```elisp
-(require 'org)
-(require 'ox-publish)
-(require 'ox-rss)
-```
-
-- [ ] **Step 3: Add the RSS helper functions**
-
-Add these below the `rd/sitemap-function` definition from Task 4:
-```elisp
-(defun rd/rss-publish-to-rss (plist filename pub-dir)
-  "Publish FILENAME via `org-rss-publish-to-rss', but only when
-FILENAME is the generated rss.org sitemap file — every other file
-`org-publish' hands this component is a real post, which the RSS
-component must not try to export a second time."
-  (when (equal "rss.org" (file-name-nondirectory filename))
-    (org-rss-publish-to-rss plist filename pub-dir)))
-
-(defun rd/rss-format-entry (entry style project)
-  "Format ENTRY as an RSS item entry, or nil to omit it.
-Omits ENTRY when it is the generated sitemap/rss file itself."
-  (cond
-   ((not (stringp entry)) entry)
-   ((member (file-name-nondirectory entry) '("index.org" "rss.org")) nil)
-   (t
-    (let* ((title (org-publish-find-title entry project))
-           (date (format-time-string "%Y-%m-%d" (org-publish-find-date entry project)))
-           (link (concat "posts/" (file-name-sans-extension entry) ".html")))
-      (with-temp-buffer
-        (org-mode)
-        (insert (format "* %s\n" title))
-        (org-set-property "RSS_PERMALINK" link)
-        (org-set-property "PUBDATE" date)
-        (buffer-string))))))
-
-(defun rd/rss-format-feed (title list)
-  "Render the RSS feed LIST as an org document titled TITLE.
-Drops entries that `rd/rss-format-entry' omitted (nil)."
-  (concat "#+TITLE: " title "\n\n"
-          (org-list-to-subtree
-           (org-remove-if (lambda (elem) (and (listp elem) (null (car elem))))
-                           list)
-           1 '(:icount "" :istart ""))))
-```
-
-- [ ] **Step 4: Add the rss component and add it to website's components**
-
-Update `org-publish-project-alist` in `publish.el` to:
-```elisp
-(setq org-publish-project-alist
-      '(("pages"
-         :base-directory "pages/"
-         :base-extension "org"
-         :publishing-directory "public/"
-         :recursive nil
-         :publishing-function org-html-publish-to-html
-         :with-toc nil
-         :section-numbers nil)
-
-        ("assets"
-         :base-directory "assets/"
-         :base-extension "css\\|png\\|jpg\\|jpeg\\|gif\\|svg\\|ico\\|webp"
-         :publishing-directory "public/"
-         :recursive t
-         :publishing-function org-publish-attachment)
-
-        ("posts"
-         :base-directory "posts/"
-         :base-extension "org"
-         :exclude "rss\\.org\\'"
-         :publishing-directory "public/posts/"
-         :recursive nil
-         :publishing-function org-html-publish-to-html
-         :with-toc nil
-         :section-numbers nil
-         :auto-sitemap t
-         :sitemap-filename "index.org"
-         :sitemap-title "Posts"
-         :sitemap-style list
-         :sitemap-sort-files anti-chronologically
-         :sitemap-format-entry rd/sitemap-format-entry
-         :sitemap-function rd/sitemap-function)
-
-        ("rss"
-         :base-directory "posts/"
-         :base-extension "org"
-         :exclude "index\\.org\\'"
-         :html-link-home "https://robotdisco.github.io/"
-         :html-link-use-abs-url t
-         :publishing-directory "public/"
-         :publishing-function rd/rss-publish-to-rss
-         :section-numbers nil
-         :auto-sitemap t
-         :sitemap-filename "rss.org"
-         :sitemap-title "RobotDisco"
-         :sitemap-style list
-         :sitemap-sort-files anti-chronologically
-         :sitemap-function rd/rss-format-feed
-         :sitemap-format-entry rd/rss-format-entry)
-
-        ("website" :components ("pages" "assets" "posts" "rss"))))
-```
-
-- [ ] **Step 5: Rebuild**
-
-Run:
+**Verify:**
 ```bash
 rm -rf public .packages
 emacs --batch -l publish.el -f org-publish-all
-```
-Expected: exits 0, no `Error` in output. (First run downloads `ox-rss` from MELPA — expect a few seconds' delay and `Contacting host: melpa.org` in the output.)
-
-- [ ] **Step 6: Verify the feed exists and is well-formed**
-
-Run:
-```bash
 test -f public/rss.xml
 grep -q "<rss" public/rss.xml
-grep -q "First Post" public/rss.xml
+grep -q "First Post" public/rss.xml   # adjust to your actual post titles
 grep -q "Second Post" public/rss.xml
-```
-Expected: all four commands exit 0.
-
-- [ ] **Step 7: Verify the feed lists the newer post first**
-
-Run:
-```bash
 first_line=$(grep -n "Second Post" public/rss.xml | head -1 | cut -d: -f1)
 second_line=$(grep -n "First Post" public/rss.xml | head -1 | cut -d: -f1)
 test -n "$first_line" -a -n "$second_line" -a "$first_line" -lt "$second_line"
-```
-Expected: exits 0.
-
-- [ ] **Step 8: Verify posts/rss.org and .packages/ are gitignored**
-
-Run:
-```bash
 git check-ignore posts/rss.org .packages
 ```
-Expected: prints both paths and exits 0.
+Expected: first build takes a few extra seconds (downloading `ox-rss` — you should see `Contacting host: melpa.org` in the output); every check after that exits 0.
 
-- [ ] **Step 9: Commit**
-
-```bash
-git add publish.el
-git commit -m "Add RSS component via ox-rss"
-```
+- [ ] **Commit:** `git add publish.el && git commit -m "Add RSS component via ox-rss"`
 
 ---
 
 ### Task 6: End-to-end local preview verification
 
-**Files:**
-- None created or modified — this task only verifies the site that Tasks 1–5 already built.
+Nothing new to write — confirm the whole thing actually works together, served over HTTP like a browser would see it.
 
-**Interfaces:**
-- Consumes: `public/` as built by Task 5's final `org-publish-all` run.
-- Produces: nothing persisted — a verification record that the whole site is servable and internally consistent.
-
-- [ ] **Step 1: Do a completely clean rebuild**
-
-Run:
-```bash
-rm -rf public .packages
-emacs --batch -l publish.el -f org-publish-all
-```
-Expected: exits 0, no `Error` in output.
-
-- [ ] **Step 2: Start a local static server against public/**
-
-Run:
-```bash
-python3 -m http.server 8000 --directory public &
-sleep 1
-```
-Expected: server starts in the background; no immediate error.
-
-- [ ] **Step 3: Fetch every page and the feed, verify HTTP 200 and expected content**
-
-Run:
+- [ ] **Clean rebuild:** `rm -rf public .packages && emacs --batch -l publish.el -f org-publish-all`
+- [ ] **Serve it locally:** `python3 -m http.server 8000 --directory public &` then `sleep 1`
+- [ ] **Fetch every page and the feed:**
 ```bash
 curl -sf -o /dev/null -w "%{http_code}\n" http://localhost:8000/index.html
-curl -sf http://localhost:8000/about.html | grep -q "A bit about me"
+curl -sf http://localhost:8000/about.html | grep -q "About"       # adjust to your actual content
 curl -sf http://localhost:8000/posts/index.html | grep -q "Second Post"
-curl -sf http://localhost:8000/posts/first-post.html | grep -q "This is the first post"
 curl -sf http://localhost:8000/styles/style.css | grep -q "color-scheme"
 curl -sf http://localhost:8000/rss.xml | grep -q "<rss"
 ```
-Expected: the first command prints `200`; every other command exits 0.
-
-- [ ] **Step 4: Stop the local server**
-
-Run:
-```bash
-kill %1
-```
-Expected: server process terminates, no live URL remains — matching the spec's "local preview only, no live site yet."
-
-- [ ] **Step 5: Confirm the working tree is clean (nothing untracked besides gitignored output)**
-
-Run:
-```bash
-git status --porcelain
-```
-Expected: no output (everything from Tasks 1–5 was already committed; `public/` and `.packages/` don't show because they're gitignored).
+Expected: first line prints `200`; every other command exits 0.
+- [ ] **Stop the server:** `kill %1` — no live URL remains, matching "local preview only, no live site yet."
+- [ ] **Confirm nothing stray is tracked:** `git status --porcelain` should print nothing (everything committed already; `public/`/`.packages/` are gitignored).
 
 ---
 
-## Self-Review Notes
+## How This Differs From a Normal Plan
 
-**Spec coverage:** `pages/` → Task 1+2. `posts/` → Task 4. `assets/styles/` + `assets/images/` → Task 1+3. `public/` gitignored → Task 1 (.gitignore) verified throughout. `publish.el` four-component structure → Tasks 2–5. Custom newest-first sitemap → Task 4. RSS via `ox-rss` → Task 5. Local build/preview, no live URL → Task 6. Repo rename and CI explicitly out of scope → not touched by any task, called out in Global Constraints.
-
-**Placeholder scan:** no TBD/TODO markers; every step has runnable code or commands with concrete expected output.
-
-**Type/name consistency:** `org-publish-project-alist` and the `"website"` master project name are introduced in Task 2 and referenced identically in Tasks 3–5. `rd/sitemap-format-entry` / `rd/sitemap-function` (Task 4) and `rd/rss-format-entry` / `rd/rss-format-feed` / `rd/rss-publish-to-rss` (Task 5) are distinct, non-colliding names, each defined once and used once, in the component that defines them.
+The original version of this plan had every file's contents written out in full. Per your request, this edition keeps only: what each file needs to accomplish, the org-publish concepts and API functions involved, the traps to watch for (the self-reference issue in particular), and the shell checks your code needs to pass. The actual Elisp and org content is yours to write — ask if you get stuck on a specific function's behavior rather than asking "what should this file contain."
