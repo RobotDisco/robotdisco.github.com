@@ -30,6 +30,10 @@
         {
           default = pkgs.mkShell {
             nativeBuildInputs = with pkgs; [
+              just
+              just-formatter
+              just-lsp
+
               nixd
               nixfmt
 
