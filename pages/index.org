@@ -1,3 +1,11 @@
-#+TITLE: Home Page
+#+TITLE: Welcome to Gaelan D'costa
 
-Welcome to my home page.
+- Name :: Gaelan D'costa
+- E-mail :: gaelan AT fastmail DOT ca
+- Purpose :: Writings about things which interest me.
+
+
+#+BEGIN_QUOTE
+"An ounce of perception, a pound of obscure"
+--- Neil Peart / Rush, "Vital Signs," Moving Pictures (1981)
+#+END_QUOTE

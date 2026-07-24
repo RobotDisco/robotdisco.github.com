@@ -1,3 +1,6 @@
-#+TITLE: About Me
+#+TITLE: About Gaelan D'costa
 
-This is my homepage, yet to be written.
+Professional Software Developer since 2007.
+Site Reliability Engineer since about 2016.
+
+Indo-Canadian, by way of Saudi Arabia and Goa.
