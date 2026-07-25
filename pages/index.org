@@ -9,5 +9,5 @@
 "An ounce of perception, a pound of obscure"
 
 #+ATTR_HTML: :class attribution
---- Neil Peart / Rush, "Vital Signs," Moving Pictures (1981)
+-- Neil Peart / Rush, "Vital Signs," Moving Pictures (1981)
 #+END_QUOTE

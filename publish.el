@@ -43,9 +43,11 @@
 	 ;; take only .org files and publish them by converting them into HTML.
 	 :base-extension "org"
 	 :publishing-function org-html-publish-to-html
-	 ;; Disable org's presupplied CSS formatting
+	 ;; Disable org's pre-supplied CSS formatting
 	 :html-head-include-default-style nil
-	 :html-head "<link rel=\"stylesheet\" href=\"/styles/style.css\">")
+	 :html-head "<link rel=\"stylesheet\" href=\"/styles/style.css\">"
+	 ;; Disable stock post-amble, insert copyright notice
+	 :html-postamble "<hr /><p class=\"attribution\">&copy; 2026 %a. Hand-built in <a href=\"https://www.gnu.org/software/emacs/\">Emacs</a> with <a href=\"https://orgmode.org\">Org-mode</a> &ndash; thanks for reading.</p>")
 	("styles"
 	 :base-directory "assets/styles/"
 	 :publishing-directory "public/styles/"
