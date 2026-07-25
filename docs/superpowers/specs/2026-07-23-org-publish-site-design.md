@@ -82,3 +82,7 @@ framework.
 - GitHub Actions / automatic deploy
 - Custom domain / repo rename (handled separately by the user)
 - Tags, categories, search, pagination, comments
+- Self-hosting Georgia (or another chosen serif) so typography is consistent
+  on Linux, which has no Georgia/Palatino equivalent pre-installed and
+  currently falls back to Liberation Serif (a Times New Roman clone,
+  losing the intended warmer character). Accepted gap for v1.

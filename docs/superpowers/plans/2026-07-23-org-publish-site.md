@@ -97,14 +97,17 @@ Expected: build exits 0 with no `Error` in its output; both `grep`s exit 0.
 
 **Requirement:** Add an `"assets"` entry to `org-publish-project-alist`: source directory `assets/`, **recursive this time** (so it descends into `styles/` and `images/`), matching CSS/PNG/JPG/GIF/SVG/ICO/WebP extensions (you'll need a regex alternation for `:base-extension` — look at how `:base-extension` is used for `"pages"` first), output directory `public/`, publishing function `org-publish-attachment`. Add `"assets"` to `"website"`'s `:components` list.
 
+**Also wire the stylesheet into rendered pages (per the design spec, folded into this task rather than deferred):** copying the CSS file into `public/` doesn't make any page load it. Define one Elisp variable — a string of HTML, e.g. a `<link rel="stylesheet" ...>` tag pointing at `/styles/style.css` — above the `(setq org-publish-project-alist ...)` form, then reference it via the `:html-head` key on **both** the `"pages"` and `"posts"` entries (the `"posts"` entry doesn't exist yet — Task 4 will add `:html-head` there too, using the same variable). Defining it once and referencing it twice avoids duplicating the tag if the path ever changes.
+
 **Verify:**
 ```bash
 rm -rf public
 emacs --batch -l publish.el -f org-publish-all
 diff assets/styles/style.css public/styles/style.css
 test -d public/images
+grep -q 'styles/style.css' public/index.html
 ```
-Expected: `diff` prints nothing (files identical); both commands exit 0. If `public/styles/` doesn't appear, check whether `:recursive` is set and whether your extension regex actually matches `css`.
+Expected: `diff` prints nothing (files identical); all commands exit 0. If `public/styles/` doesn't appear, check whether `:recursive` is set and whether your extension regex actually matches `css`. If the `grep` for the stylesheet link fails, check that `:html-head` is actually set on the `"pages"` entry.
 
 - [ ] **Commit:** `git add publish.el && git commit -m "Add assets component to publish.el"`
 
@@ -124,7 +127,7 @@ Expected: `diff` prints nothing (files identical); both commands exit 0. If `pub
 
 **The self-reference trap:** once a build runs, `posts/index.org` exists on disk. The *next* build's file scan will see it sitting in `posts/` alongside your real posts — if your `:sitemap-format-entry` doesn't recognize and skip it (return nil for it), your blog index will list itself as a post. Handle this in the function you write for `:sitemap-format-entry`.
 
-**Requirement:** add `posts/index.org` as a new line in `.gitignore`. Add a `"posts"` entry to `org-publish-project-alist`: source `posts/`, not recursive, output `public/posts/`, `org-html-publish-to-html`, plus the four sitemap keys above wired to functions you write above the `(setq org-publish-project-alist ...)` form. Add `"posts"` to `"website"`'s `:components`.
+**Requirement:** add `posts/index.org` as a new line in `.gitignore`. Add a `"posts"` entry to `org-publish-project-alist`: source `posts/`, not recursive, output `public/posts/`, `org-html-publish-to-html`, plus the four sitemap keys above wired to functions you write above the `(setq org-publish-project-alist ...)` form, plus `:html-head` referencing the same stylesheet-link variable you defined in Task 3 (so posts get styled too). Add `"posts"` to `"website"`'s `:components`.
 
 **Verify:**
 ```bash

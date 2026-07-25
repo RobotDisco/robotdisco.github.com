@@ -1,0 +1,31 @@
+body {
+    box-sizing: border-box;
+    /* TODO: Linux has no Georgia/Palatino equivalent installed, so it falls
+       back to Liberation Serif (a Times New Roman clone) instead of the
+       intended warmer look. Self-host Georgia to close this gap. */
+    font-family: Georgia, Palatino, "Palatino Linotype", "Book Antiqua", serif;
+    line-height: 1.5;
+    margin: 0 auto;
+    max-width: 40rem;
+    padding: 0 1rem;
+}
+
+dd {
+    padding-bottom: 1rem;
+    padding-top: 0.3rem;
+}
+
+dt {
+    font-weight: bold;
+}
+
+blockquote {
+    border-left: 0.25rem solid #ccc;
+    margin: 1rem 0;
+    padding: 0.5rem 0 0.5rem 1.5rem;
+}
+
+.attribution {
+    font-size: 0.9rem;
+    color: #555;
+}

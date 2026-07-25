@@ -2,7 +2,7 @@
 
 ;; Author: Gaelan D'costa <gaelan@fastmail.ca>
 ;; URL: https://github.com/RobotDisco/robotdisco.github.io
-;; Version: 0.0.1
+;; Version: 0.0.2
 ;; SPDX-License-Identifier: 0BSD
 
 ;;; Commentary:
@@ -35,14 +35,22 @@
 (require 'ox-publish)
 
 (setq org-publish-project-alist
-      '(("website" :components ("pages"))
+      '(("website" :components ("styles" "pages"))
 	("pages"
 	 :base-directory "pages/"
 	 :publishing-directory "public/"
 	 ;; These are the default values, but we explicitly note that we
 	 ;; take only .org files and publish them by converting them into HTML.
 	 :base-extension "org"
-	 :publishing-function org-html-publish-to-html)))
+	 :publishing-function org-html-publish-to-html
+	 ;; Disable org's presupplied CSS formatting
+	 :html-head-include-default-style nil
+	 :html-head "<link rel=\"stylesheet\" href=\"/styles/style.css\">")
+	("styles"
+	 :base-directory "assets/styles/"
+	 :publishing-directory "public/styles/"
+	 :base-extension "css"
+	 :publishing-function org-publish-attachment)))
 
 (provide 'gaelan-homesite-publish)
 ;;; publish.el ends here
